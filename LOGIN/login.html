@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hacker Themed 3D Login</title>
+    <meta
+      name="description"
+      content="Hacker-themed 3D login page — matrix rain, animated background, music, OTP cooldown, accessible and self-contained HTML page."
+    />
+
+    <!-- Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg: #101547;
+        --neon: #3cff00;
+        --neon-dim: rgba(0, 255, 140, 0.12);
+        --glass: rgba(10, 10, 10, 0.55);
+        --glass-2: rgba(6, 6, 6, 0.35);
+        --accent: #00ffa0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: Inter, system-ui, Arial, sans-serif;
+        background: var(--bg);
+        color: #1bdd45;
+      }
+      .app {
+        min-height: 100vh;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Canvas sits full screen */
+      canvas.bgCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 0;
+        mix-blend-mode: screen;
+      }
+
+      /* Top controls */
+      .topbar {
+        position: absolute;
+        left: 20px;
+        top: 18px;
+        z-index: 30;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .badge {
+        padding: 6px 10px;
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid rgba(0, 255, 140, 0.12);
+        border-radius: 8px;
+        font-weight: 600;
+        color: var(--neon);
+        font-family: Share Tech Mono, monospace;
+      }
+      .audioBtn {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(0, 255, 140, 0.08);
+        cursor: pointer;
+        color: var(--neon);
+        font-size: 13px;
+      }
+
+      /* Center card */
+      .center {
+        position: relative;
+        z-index: 20;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px;
+      }
+      .card {
+        width: 980px;
+        max-width: 94vw;
+        padding: 28px;
+        border-radius: 18px;
+        backdrop-filter: blur(8px);
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.55),
+          rgba(0, 0, 0, 0.3)
+        );
+        border: 1px solid rgba(0, 255, 140, 0.06);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        display: grid;
+        grid-template-columns: 420px 1fr;
+        gap: 24px;
+        align-items: center;
+        transform-style: preserve-3d;
+        transition: transform 0.12s ease;
+      }
+
+      /* Left visual */
+      .visual {
+        position: relative;
+        padding: 18px;
+        border-radius: 14px;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.45),
+          rgba(0, 0, 0, 0.2)
+        );
+        border: 1px solid rgba(0, 255, 140, 0.04);
+        height: 320px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .visual .scan {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent, rgba(0, 255, 140, 0.02));
+        mix-blend-mode: screen;
+      }
+      .visual .terminal {
+        position: relative;
+        padding: 14px;
+        width: 100%;
+        height: 100%;
+        font-family: Share Tech Mono, monospace;
+        font-size: 12px;
+        color: var(--neon);
+        overflow: auto;
+      }
+
+      /* Right form */
+      .formWrap {
+        padding: 6px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        letter-spacing: 0.6px;
+      }
+      .sub {
+        font-size: 13px;
+        color: rgba(200, 255, 220, 0.45);
+        margin-top: 6px;
+      }
+
+      form {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      input[type="text"],
+      input[type="password"] {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(0, 255, 140, 0.06);
+        background: linear-gradient(
+          180deg,
+          rgba(11, 211, 238, 0.45),
+          rgba(179, 12, 245, 0.25)
+        );
+        color: var(--neon);
+        outline: none;
+        font-size: 14px;
+      }
+      input::placeholder {
+        color: rgba(224, 228, 6, 0.904);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .btn {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(90deg, var(--neon), #4ef0b0);
+        color: #001;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .error {
+        background: rgba(255, 80, 80, 0.06);
+        color: #ff9090;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 80, 80, 0.06);
+      }
+
+      /* Footer */
+      .footer {
+        margin-top: 12px;
+        font-family: Share Tech Mono, monospace;
+        color: rgba(0, 255, 140, 0.4);
+        font-size: 12px;
+      }
+
+      /* small screens */
+      @media (max-width: 880px) {
+        .card {
+          grid-template-columns: 1fr;
+          padding: 18px;
+        }
+        .visual {
+          height: 200px;
+        }
+      }
+
+      /* Glitch title */
+      .glitch {
+        position: relative;
+        display: inline-block;
+      }
+      .glitch::before,
+      .glitch::after {
+        content: attr(data-text);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      .glitch::before {
+        transform: translate(2px, -2px);
+        color: rgba(0, 255, 140, 0.6);
+        mix-blend-mode: screen;
+        clip-path: polygon(0 0, 100% 0, 100% 45%, 0 55%);
+      }
+      .glitch::after {
+        transform: translate(-2px, 2px);
+        color: rgba(54, 241, 163, 0.35);
+        mix-blend-mode: screen;
+        clip-path: polygon(0 45%, 100% 35%, 100% 100%, 0 100%);
+      }
+
+      /* small visual touches */
+      .led {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .green {
+        background: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app">
+      <!-- background canvas -->
+      <canvas class="bgCanvas" id="bgCanvas" aria-hidden="true"></canvas>
+
+      <!-- top controls -->
+      <div class="topbar">
+        <div class="badge">LOGIN</div>
+        <button
+          class="audioBtn"
+          id="audioBtn"
+          aria-pressed="false"
+          title="Toggle ambient audio"
+        >
+          ▶ Play
+        </button>
+      </div>
+
+      <!-- center card -->
+      <section class="center">
+        <div class="card" id="card" role="region" aria-label="Login panel">
+          <!-- left visual / terminal -->
+          <div class="visual" aria-hidden="false">
+            <div class="terminal" id="terminal" tabindex="0">
+              <div>waking the system</div>
+              <div>>preparing the system</div>
+              <div>>system online</div>
+              <div>> secure modules: AUTH,OTP,2FA</div>
+              <div>&nbsp;</div>
+              <div id="liveLines"></div>
+            </div>
+            <div class="scan" aria-hidden="true"></div>
+          </div>
+
+          <!-- right form -->
+          <div class="formWrap">
+            <div>
+              <h1 class="glitch" data-text="WELCOME BACK">WELCOME BACK!</h1>
+              <div class="sub">Sign in to continue</div>
+            </div>
+
+            <form id="loginForm" novalidate>
+              <div class="field">
+                <label for="user">Username or email</label>
+                <input
+                  id="user"
+                  name="user"
+                  type="text"
+                  placeholder="username or email"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="pass">Password</label>
+                <input
+                  id="pass"
+                  name="password"
+                  type="password"
+                  placeholder="password"
+                  autocomplete="current-password"
+                  required
+                  minlength="6"
+                />
+              </div>
+
+              <div
+                class="row"
+                style="justify-content: space-between; align-items: center"
+              >
+                <label style="display: flex; gap: 8px; align-items: center">
+                  <input type="checkbox" id="remember" name="remember" />
+                  <span
+                    style="font-size: 13px; color: rgba(200, 255, 220, 0.45)"
+                    >Remember me</span
+                  >
+                </label>
+              </div>
+
+              <div
+                id="error"
+                style="display: none"
+                class="error"
+                role="alert"
+              ></div>
+
+              <div class="row" style="margin-top: 6px">
+                <button type="submit" class="btn">Sign In</button>
+              </div>
+
+              <div class="footer" aria-hidden="false">
+                Last login: <span id="lastLogin">--</span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- hidden audio elements -->
+      <audio id="ambientAudio" loop preload="none">
+        <source
+          src="Central Cee  Loading Music Video  GRM Daily.mp3"
+          type="audio/mpeg"
+        />
+        <!-- replace with your file. If you keep the path, put file at /assets/hacker-ambient.mp3 -->
+      </audio>
+
+      <audio id="clickSfx" preload="auto">
+        <source src="assets/click-sfx.mp3" type="audio/mpeg" />
+      </audio>
+
+      <script>
+        /* =====================================
+         Matrix rain + particles background
+         =====================================*/
+        (function () {
+          const canvas = document.getElementById("bgCanvas");
+          const ctx = canvas.getContext("2d");
+          let W = (canvas.width = innerWidth);
+          let H = (canvas.height = innerHeight);
+
+          const fontSize = 14;
+          let columns = Math.floor(W / fontSize);
+          let drops = Array(columns).fill(1);
+
+          const particles = Array.from({ length: Math.floor(W / 110) }, () => ({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: Math.random() * 1.4 + 0.4,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: (Math.random() - 0.5) * 0.3,
+          }));
+
+          function resize() {
+            W = canvas.width = innerWidth;
+            H = canvas.height = innerHeight;
+            columns = Math.floor(W / fontSize);
+            drops = Array(columns).fill(1);
+          }
+          addEventListener("resize", resize);
+
+          function draw() {
+            ctx.fillStyle = "rgba(0,0,0,0.15)";
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+              const text = String.fromCharCode(0x30a0 + Math.random() * 96);
+              const x = i * fontSize;
+              const y = drops[i] * fontSize;
+              ctx.fillStyle = `rgba(0,255,140,${0.6 - (drops[i] % 20) / 40})`;
+              ctx.fillText(text, x, y);
+              if (y > H && Math.random() > 0.97) drops[i] = 0;
+              drops[i]++;
+            }
+
+            particles.forEach((p) => {
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.x < 0) p.x = W;
+              if (p.x > W) p.x = 0;
+              if (p.y < 0) p.y = H;
+              if (p.y > H) p.y = 0;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(0,255,160,0.05)";
+              ctx.fill();
+            });
+
+            requestAnimationFrame(draw);
+          }
+          draw();
+        })();
+
+        /* =====================================
+         Terminal live lines (left visual)
+         =====================================*/
+        (function () {
+          const live = document.getElementById("liveLines");
+          const lines = [
+            "auth module loaded",
+            "system online",
+            "port 22 secure",
+            "detected 1 new device",
+            "systrace ok",
+            "ready",
+          ];
+          let i = 0;
+          setInterval(() => {
+            const ln = document.createElement("div");
+            const t = new Date().toLocaleTimeString();
+            ln.textContent = `>${t} ${lines[i % lines.length]}`;
+            live.prepend(ln);
+            if (live.childElementCount > 18) live.removeChild(live.lastChild);
+            i++;
+          }, 1600);
+        })();
+
+        /* =====================================
+         Card 3D tilt
+         =====================================*/
+        (function () {
+          const card = document.getElementById("card");
+          card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width; // 0..1
+            const y = (e.clientY - rect.top) / rect.height;
+            const rotY = (x - 0.5) * 16;
+            const rotX = (0.5 - y) * 12;
+            card.style.transform = `perspective(1000px) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(1.006)`;
+          });
+          card.addEventListener("mouseleave", () => {
+            card.style.transform =
+              "perspective(1000px) rotateY(0deg) rotateX(0deg) scale(1)";
+          });
+        })();
+
+        /* =====================================
+         Audio controls + SFX
+         =====================================*/
+        (function () {
+          const audioBtn = document.getElementById("audioBtn");
+          const ambient = document.getElementById("ambientAudio");
+          const sfx = document.getElementById("clickSfx");
+          let playing = false;
+
+          audioBtn.addEventListener("click", async () => {
+            if (!playing) {
+              try {
+                await ambient.play();
+                playing = true;
+                audioBtn.textContent = "⏸ Pause";
+                audioBtn.setAttribute("aria-pressed", "true");
+              } catch (e) {
+                alert("Autoplay blocked: tap anywhere to start audio");
+              }
+            } else {
+              ambient.pause();
+              playing = false;
+              audioBtn.textContent = "▶ Play";
+              audioBtn.setAttribute("aria-pressed", "false");
+            }
+          });
+
+          // quick SFX play function
+          window._playSfx = () => {
+            try {
+              sfx.currentTime = 0;
+              sfx.play();
+            } catch (e) {}
+          };
+        })();
+
+        /* =====================================
+         OTP cooldown + form logic
+         =====================================*/
+        (function () {
+          const error = document.getElementById("error");
+          const form = document.getElementById("loginForm");
+          const lastLogin = document.getElementById("lastLogin");
+          const user = document.getElementById("user");
+          const pass = document.getElementById("pass");
+
+          lastLogin.textContent = new Date().toLocaleString();
+
+          function showError(msg) {
+            error.style.display = "block";
+            error.textContent = msg;
+          }
+          function clearError() {
+            error.style.display = "none";
+            error.textContent = "";
+          }
+
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            clearError();
+            if (!user.value) {
+              showError("Username is required");
+              user.focus();
+              return;
+            }
+            if (!pass.value || pass.value.length < 6) {
+              showError("Password must be 6+ characters");
+              pass.focus();
+              return;
+            }
+            // fake success
+            window._playSfx();
+            alert("Demo login success — replace with real auth flow");
+          });
+
+          document.getElementById("fakeBtn").addEventListener("click", () => {
+            user.value = "benson";
+            pass.value = "hunter2";
+            window._playSfx();
+          });
+        })();
+
+        /* Accessibility tiny helpers */
+        (function () {
+          // Allow keyboard to toggle audio by focusing topbar and pressing Enter
+          const audioBtn = document.getElementById("audioBtn");
+          audioBtn.addEventListener("keyup", (e) => {
+            if (e.key === "Enter" || e.key === " ") audioBtn.click();
+          });
+        })();
+      </script>
+    </main>
+  </body>
+</html>
